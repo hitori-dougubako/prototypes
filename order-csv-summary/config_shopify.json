@@ -1,0 +1,15 @@
+{
+  "_説明": "Shopifyの注文エクスポートCSV用。列名はShopify公式ヘルプの「Order export CSV structure」に合わせています。Financial Status が voided か、Canceled at に日時が入っている注文はキャンセルとして除きます。",
+  "columns": {
+    "order_id": "Name",
+    "order_datetime": "Created at",
+    "product_name": "Lineitem name",
+    "product_code": "Lineitem SKU",
+    "unit_price": "Lineitem price",
+    "quantity": "Lineitem quantity",
+    "shipping": "Shipping",
+    "status": "Financial Status",
+    "cancelled_at": "Canceled at"
+  },
+  "cancel_values": ["voided"]
+}

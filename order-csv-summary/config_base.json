@@ -1,0 +1,15 @@
+{
+  "_説明": "BASE（注文データダウンロード App）の注文CSV用。列名はBASE公式ヘルプの項目一覧に合わせています。商品コードの列は「商品コード App」を入れているときだけ出ます。無い場合は product_code を消してください。",
+  "columns": {
+    "order_id": "注文ID",
+    "order_datetime": "注文日時",
+    "product_name": "商品名",
+    "product_code": "商品コード",
+    "unit_price": "価格",
+    "quantity": "数量",
+    "line_amount": "合計金額",
+    "shipping": "送料",
+    "status": "発送状況"
+  },
+  "cancel_values": ["キャンセル"]
+}

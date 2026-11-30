@@ -1,0 +1,14 @@
+{
+  "_説明": "楽天市場ふうの注文CSVの例です。楽天の公式マニュアルは確認できていないため、列名は例です。実際のファイルの1行目に合わせて書き換えてください。",
+  "columns": {
+    "order_id": "注文番号",
+    "order_datetime": "注文日時",
+    "product_name": "商品名",
+    "product_code": "商品番号",
+    "unit_price": "単価",
+    "quantity": "個数",
+    "shipping": "送料合計",
+    "status": "注文ステータス"
+  },
+  "cancel_values": ["キャンセル確定"]
+}

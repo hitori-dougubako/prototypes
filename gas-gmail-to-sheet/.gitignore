@@ -1,0 +1,5 @@
+# スクリプトIDなど、自分のGoogleアカウントのファイルを指す情報
+.clasp.json
+.clasprc.json
+creds.json
+.DS_Store

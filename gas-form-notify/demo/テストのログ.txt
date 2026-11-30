@@ -1,0 +1,18 @@
+DEBUG                2026-12-01T00:17:41 unknown         PASS 「回答一覧」は5行：結果=5 / 正しい答え=5
+DEBUG                2026-12-01T00:17:42 unknown         PASS 集計：見積もり：結果=2 / 正しい答え=2
+DEBUG                2026-12-01T00:17:42 unknown         PASS 集計：不具合：結果=2 / 正しい答え=2
+DEBUG                2026-12-01T00:17:42 unknown         PASS 集計：その他：結果=1 / 正しい答え=1
+DEBUG                2026-12-01T00:17:42 unknown         PASS 集計：合計：結果=5 / 正しい答え=5
+DEBUG                2026-12-01T00:17:42 unknown         PASS 集計：うち「急ぎ」：結果=2 / 正しい答え=2
+DEBUG                2026-12-01T00:17:42 unknown         PASS 通知を送った回数：結果=2 / 正しい答え=2
+DEBUG                2026-12-01T00:17:42 unknown         PASS 届いた通知メールの数（Gmailで確認）：結果=2 / 正しい答え=2
+DEBUG                2026-12-01T00:17:42 unknown         テスト結果：8 / 8 件合格     
+DEBUG                2026-12-01T00:17:58 unknown         フォームに5件回答しました。1分ほど待ってから checkSampleResponses を動かしてください
+DEBUG                2026-12-01T00:18:01 unknown         PASS 「回答一覧」は5行：結果=5 / 正しい答え=5
+DEBUG                2026-12-01T00:18:02 unknown         PASS 集計：見積もり：結果=2 / 正しい答え=2
+DEBUG                2026-12-01T00:18:02 unknown         PASS 集計：不具合：結果=2 / 正しい答え=2
+DEBUG                2026-12-01T00:18:02 unknown         PASS 集計：その他：結果=1 / 正しい答え=1
+DEBUG                2026-12-01T00:18:02 unknown         PASS 集計：合計：結果=5 / 正しい答え=5
+DEBUG                2026-12-01T00:18:02 unknown         PASS 集計：うち「急ぎ」：結果=2 / 正しい答え=2
+DEBUG                2026-12-01T00:18:02 unknown         PASS 届いた通知メールの数（Gmailで確認）：結果=2 / 正しい答え=2
+DEBUG                2026-12-01T00:18:02 unknown         テスト結果：7 / 7 件合格     
