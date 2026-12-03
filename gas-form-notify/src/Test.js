@@ -11,7 +11,7 @@
  *   1分ほど待つ
  *   npx clasp run checkSampleResponses    … 本物の「集計」と通知メールの数を確かめる
  *
- * 正しい答えは、下の SAMPLES から手で数えた数字を直接書いています。
+ * 正しい答えは、下の SAMPLES から、スクリプトとは別に（AI＝Claude Code が）数えた数字を直接書いています。
  */
 
 var SAMPLES = [
