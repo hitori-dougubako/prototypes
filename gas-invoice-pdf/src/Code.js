@@ -11,7 +11,8 @@
  * - たくさん作るとき：PDFを1つ書き出すごとに1秒待つ。Googleに「頼みすぎ（429）」と言われたら、
  *   2→4→8→16→32秒と待ってやり直し、それでもだめならその取引先は「失敗（429）」として次へ進む
  * - 実行時間が5分を超えそうになったら、新しい取引先に取りかからずに止める。
- *   もう一度実行すると、まだ作っていない取引先（と失敗した取引先）だけを続きから作る
+ *   もう一度実行すると、まだ作っていない取引先（と失敗した取引先）だけを続きから作る。
+ *   ただし、請求データ（請求日・支払期限を含む）や「ひな形」シートが前回から変わっていたら、最初から作り直す
  *
  * 税率・端数処理・インボイス制度の記載事項は、お客様の運用に合わせて「ひな形」シートで設定します。
  */
@@ -106,7 +107,7 @@ function createInvoices(opts) {
   var me = opts.drafts ? Session.getEffectiveUser().getEmail() : null;  // 下書きの送り先は自分自身だけ
 
   // 続きから作る：前回が途中で止まっていて、請求データが変わっていなければ、作り終えた取引先は飛ばす
-  var progress = loadProgress_(groups, opts.drafts);
+  var progress = loadProgress_(groups, opts.drafts, template);
   var results = [];
   var remaining = 0, skipped = 0, failedCount = 0;
 
@@ -190,7 +191,7 @@ function exportWithRetry_(ss, template, started) {
       var is429 = String(err && err.message).indexOf('（429）') !== -1;
       if (!is429) throw err;
       // やり直しの回数を使い切った、または待つと6分の上限に近づきすぎるときはあきらめる
-      if (n >= waits.length || Date.now() - started + waits[n] * 1000 > 330 * 1000) {
+      if (n >= waits.length || Date.now() - started + waits[n] * 1000 > 330 * 1000) {  // 330秒＝5分30秒
         var e = new Error('PDFにできませんでした（429）');
         e.rateLimited = true;
         throw e;
@@ -206,16 +207,57 @@ function appendLog_(log, row) {
   log.getRange(log.getLastRow(), 4).setNumberFormat('#,##0');
 }
 
-/** 続きから作るための記録。請求データ（と下書きの有無）が前回と同じときだけ使う */
-function dataSignature_(groups, drafts) {
-  var text = JSON.stringify(groups.map(function (g) {
-    return [g.customer, g.month, g.items.map(function (it) { return [it.name, it.qty, it.price]; })];
-  })) + '|' + (drafts ? 'drafts' : 'pdf');
+/**
+ * 続きから作るための記録。次のものが前回と同じときだけ使う（どれかが変わっていたら最初から作る）
+ * - 請求データ：取引先・請求日・支払期限・品目（品名・数量・単価）と、その並び順（請求番号に使う）
+ * - 「ひな形」シートのPDFにする範囲のうち、スクリプトが書きかえないセルの文字・式（発行者名・登録番号・振込先・税の式など）
+ * - 「ひな形」シートの表示形式（日付や金額の見せ方）
+ * - 下書きを作るかどうかと、下書きの署名（CONFIG.ISSUER）
+ */
+function dataSignature_(groups, drafts, template) {
+  var text = JSON.stringify({
+    data: groups.map(function (g) {
+      return [g.customer, g.month, g.issueDate.getTime(), g.dueDate.getTime(),
+        g.items.map(function (it) { return [it.name, it.qty, it.price]; })];
+    }),
+    template: template ? templateSignatureCells_(template) : null,
+    drafts: drafts ? 'drafts' : 'pdf',
+    issuer: CONFIG.ISSUER
+  });
   return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8));
 }
 
-function loadProgress_(groups, drafts) {
-  var sig = dataSignature_(groups, drafts);
+/** ひな形のPDFにする範囲から、取引先ごとに書きかえるセル（取引先名・日付・請求番号・品目）を除いた中身を取り出す */
+function templateSignatureCells_(template) {
+  var range = template.getRange(1, 1, CELL.PRINT_LAST_ROW, CELL.PRINT_LAST_COL);
+  var formulas = range.getFormulas();
+  var values = range.getValues();
+  var formats = range.getNumberFormats();
+  var skip = {};
+  [CELL.CUSTOMER, CELL.ISSUE_DATE, CELL.DUE_DATE, CELL.INVOICE_NO].forEach(function (a1) {
+    var r = template.getRange(a1);
+    skip[r.getRow() + ',' + r.getColumn()] = true;
+  });
+  for (var row = CELL.ITEMS_TOP; row < CELL.ITEMS_TOP + CONFIG.MAX_ITEMS; row++) {
+    for (var col = 1; col <= 3; col++) skip[row + ',' + col] = true;
+  }
+  var cells = [];
+  for (var r = 0; r < values.length; r++) {
+    for (var c = 0; c < values[r].length; c++) {
+      if (skip[(r + 1) + ',' + (c + 1)]) {
+        cells.push(['', formats[r][c]]);
+        continue;
+      }
+      var v = formulas[r][c] || values[r][c];   // 式のセルは、計算の結果ではなく式そのものを見る
+      if (v instanceof Date) v = v.getTime();
+      cells.push([String(v), formats[r][c]]);
+    }
+  }
+  return cells;
+}
+
+function loadProgress_(groups, drafts, template) {
+  var sig = dataSignature_(groups, drafts, template);
   var raw = PropertiesService.getScriptProperties().getProperty('PROGRESS');
   if (raw) {
     try {

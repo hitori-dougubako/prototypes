@@ -186,3 +186,72 @@ function testResultMessage() {
         b.indexOf('残り') === -1 && c.indexOf('2 件は作れませんでした') !== -1 && c.indexOf('作れなかった分だけをやり直します') !== -1
   };
 }
+
+/**
+ * 「続きから作る」のテスト。3社の見本で、わざと途中で止めてから、次の3つを確かめる。
+ *   1. 何も変えずにもう一度実行 → 作り終えた取引先を飛ばし、残りだけ作る
+ *   2. 請求日・支払期限を変えてからもう一度実行 → 飛ばさずに、全件を作り直す
+ *   3. ひな形の発行者名を変えてからもう一度実行 → 飛ばさずに、全件を作り直す
+ * 途中で止めるために、区切りの時間を3秒にする（PDFを1つ作るのに3秒より長くかかるので、1件目のあとで止まる）。
+ * 最後に setup() で見本に戻す。
+ *
+ *   npx clasp run testResume
+ */
+function testResume() {
+  var results = [];
+  function check(name, actual, expected) {
+    var ok = actual === expected;
+    results.push({ name: name, ok: ok });
+    console.log((ok ? 'PASS ' : 'FAIL ') + name + '：結果=' + actual + ' / 正しい答え=' + expected);
+  }
+  function stopHalfway(label) {
+    var r = createInvoices({ drafts: false, timeLimitSec: 3 });
+    var made = r.length - r.failedCount;
+    check(label + '：途中で止まった（残りがある）', r.remaining > 0, true);
+    check(label + '：作った数＋残り＝3', made + r.remaining, 3);
+    return made;
+  }
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  clearProgress_();
+  setup();
+
+  // 1. 何も変えずに続きから
+  var made = stopHalfway('1');
+  var r1 = createInvoices({ drafts: false });
+  check('1 何も変えない：飛ばした数＝前回作った数', r1.skipped, made);
+  check('1 何も変えない：今回作った数＝残り', r1.length, 3 - made);
+  check('1 何も変えない：残り0', r1.remaining, 0);
+
+  // 2. 請求日・支払期限を変えてから続きから
+  made = stopHalfway('2');
+  var data = ss.getSheetByName(CONFIG.SHEET_DATA);
+  var n = data.getLastRow() - 1;
+  var newIssue = new Date(2026, 11, 5), newDue = new Date(2027, 0, 15);
+  data.getRange(2, 2, n, 2).setValues(Array.apply(null, Array(n)).map(function () { return [newIssue, newDue]; }));
+  var r2 = createInvoices({ drafts: false });
+  check('2 請求日を変えた：飛ばした数', r2.skipped, 0);
+  check('2 請求日を変えた：今回作った数（全件）', r2.length, 3);
+  check('2 請求日を変えた：すべて「上書き」（ファイルは増えない）', r2.filter(function (x) { return x.status === '上書き'; }).length, 3);
+  var tpl = ss.getSheetByName(CONFIG.SHEET_TEMPLATE);
+  check('2 請求日を変えた：ひな形の請求日が新しい日付', tpl.getRange(CELL.ISSUE_DATE).getValue().getTime(), newIssue.getTime());
+  check('2 請求日を変えた：ひな形の支払期限が新しい日付', tpl.getRange(CELL.DUE_DATE).getValue().getTime(), newDue.getTime());
+
+  // 3. ひな形の発行者名を変えてから続きから
+  made = stopHalfway('3');
+  tpl.getRange('C7').setValue('発行者名を変えたテスト');
+  var r3 = createInvoices({ drafts: false });
+  check('3 ひな形を変えた：飛ばした数', r3.skipped, 0);
+  check('3 ひな形を変えた：今回作った数（全件）', r3.length, 3);
+
+  // 後かたづけ
+  clearProgress_();
+  setup();
+  var files = Drive.Files.list({ q: "'" + getFolderId_() + "' in parents and trashed = false", fields: 'files(name)' }).files || [];
+  check('後かたづけ：フォルダのPDFは3つのまま', files.length, 3);
+  check('後かたづけ：続きの記録が残っていない', PropertiesService.getScriptProperties().getProperty('PROGRESS'), null);
+
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  console.log('続きから作るテスト：' + passed + ' / ' + results.length + ' 件合格');
+  return { passed: passed, total: results.length, failed: results.filter(function (r) { return !r.ok; }).map(function (r) { return r.name; }) };
+}
