@@ -106,7 +106,7 @@ function createInvoices(opts) {
   var log = getLogSheet_();
   var me = opts.drafts ? Session.getEffectiveUser().getEmail() : null;  // 下書きの送り先は自分自身だけ
 
-  // 続きから作る：前回が途中で止まっていて、請求データが変わっていなければ、作り終えた取引先は飛ばす
+  // 続きから作る：前回が途中で止まっていて、請求データ・ひな形などが変わっていなければ、作り終えた取引先は飛ばす（dataSignature_）
   var progress = loadProgress_(groups, opts.drafts, template);
   var results = [];
   var remaining = 0, skipped = 0, failedCount = 0;
